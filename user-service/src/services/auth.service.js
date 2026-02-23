@@ -1,79 +1,31 @@
 const User = require("../models/user.model");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const ApiError = require("../utils/ApiError");
 
-const generateAccessToken = (user) => {
-    return jwt.sign(
-        { id: user._id, role: user.role },
-        process.env.JWT_ACCESS_SECRET,
-        { expiresIn: process.env.ACCESS_EXPIRE }
-    );
-};
+class AuthService {
+    async registerUser(body) {
+        const exists = await User.findOne({ email: body.email });
+        if (exists) throw new ApiError(400, "User already exists");
 
-const generateRefreshToken = (user) => {
-    return jwt.sign(
-        { id: user._id },
-        process.env.JWT_REFRESH_SECRET,
-        { expiresIn: process.env.REFRESH_EXPIRE }
-    );
-};
-
-const register = async ({ name, email, password }) => {
-    const existing = await User.findOne({ email });
-    if (existing) throw new Error("User already exists");
-
-    const hashed = await bcrypt.hash(password, 10);
-
-    const user = await User.create({
-        name,
-        email,
-        password: hashed,
-    });
-
-    return user;
-};
-
-const login = async ({ email, password }) => {
-    const user = await User.findOne({ email });
-    if (!user) throw new Error("Invalid credentials");
-
-    const match = await bcrypt.compare(password, user.password);
-    if (!match) throw new Error("Invalid credentials");
-
-    const accessToken = generateAccessToken(user);
-    const refreshToken = generateRefreshToken(user);
-
-    user.refreshToken = refreshToken;
-    await user.save();
-
-    return { accessToken, refreshToken };
-};
-
-const refreshAccessToken = async (refreshToken) => {
-    if (!refreshToken) throw new Error("No refresh token");
-
-    const decoded = jwt.verify(
-        refreshToken,
-        process.env.JWT_REFRESH_SECRET
-    );
-
-    const user = await User.findById(decoded.id);
-    if (!user || user.refreshToken !== refreshToken) {
-        throw new Error("Invalid refresh token");
+        const user = await User.create(body);
+        return user;
     }
 
-    const newAccessToken = generateAccessToken(user);
+    async loginUser(body) {
+        const user = await User.findOne({ email: body.email }).select("+password");
+        if (!user) throw new ApiError(400, "Invalid credentials");
 
-    return { accessToken: newAccessToken };
-};
+        const match = await user.comparePassword(body.password);
+        if (!match) throw new ApiError(400, "Invalid credentials");
 
-const logout = async (userId) => {
-    await User.findByIdAndUpdate(userId, { refreshToken: null });
-};
+        const token = jwt.sign(
+            { id: user._id, role: user.role },
+            process.env.JWT_ACCESS_SECRET,
+            { expiresIn: process.env.ACCESS_EXPIRE }
+        );
 
-module.exports = {
-    register,
-    login,
-    refreshAccessToken,
-    logout,
-};
+        return { user, token };
+    }
+}
+
+module.exports = new AuthService();

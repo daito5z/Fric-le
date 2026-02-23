@@ -1,9 +1,7 @@
 const router = require("express").Router();
-const controller = require("../controllers/auth.controller");
+const AuthController = require("../controllers/auth.controller");
 
-router.post("/register", controller.register);
-router.post("/login", controller.login);
-router.post("/refresh-token", controller.refreshToken);
-router.post("/logout", controller.logout);
+router.post("/register", AuthController.register);
+router.post("/login", AuthController.login);
 
 module.exports = router;

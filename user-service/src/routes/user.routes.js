@@ -1,8 +1,11 @@
 const router = require("express").Router();
-const userController = require("../controllers/user.controller");
-const authMiddleware = require("../middleware/auth.middleware");
+const UserController = require("../controllers/user.controller");
+const auth = require("../middleware/auth.middleware");
+const role = require("../middleware/role.middleware");
 
-router.get("/me", authMiddleware, userController.getProfile);
-router.put("/me", authMiddleware, userController.updateProfile);
+router.get("/", auth, role(["admin"]), UserController.getAll);
+router.get("/:id", auth, UserController.getOne);
+router.put("/:id", auth, UserController.update);
+router.delete("/:id", auth, role(["admin"]), UserController.delete);
 
 module.exports = router;

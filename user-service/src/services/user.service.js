@@ -1,15 +1,28 @@
 const User = require("../models/user.model");
+const ApiError = require("../utils/ApiError");
 
-const getProfile = async (userId) => {
-    return await User.findById(userId).select("-password");
-};
+class UserService {
+    async getAllUsers() {
+        return await User.find();
+    }
 
-const updateProfile = async (userId, data) => {
-    return await User.findByIdAndUpdate(
-        userId,
-        data,
-        { new: true }
-    ).select("-password");
-};
+    async getUserById(id) {
+        const user = await User.findById(id);
+        if (!user) throw new ApiError(404, "User not found");
+        return user;
+    }
 
-module.exports = { getProfile, updateProfile };
+    async updateUser(id, body) {
+        const user = await User.findByIdAndUpdate(id, body, { new: true });
+        if (!user) throw new ApiError(404, "User not found");
+        return user;
+    }
+
+    async deleteUser(id) {
+        const user = await User.findByIdAndDelete(id);
+        if (!user) throw new ApiError(404, "User not found");
+        return user;
+    }
+}
+
+module.exports = new UserService();

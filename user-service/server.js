@@ -4,6 +4,8 @@ const connectDB = require("./src/config/db");
 
 connectDB();
 
-app.listen(process.env.PORT, () =>
-    console.log(`User Service running on port ${process.env.PORT}`)
-);
+const PORT = process.env.PORT || 5002;
+
+app.listen(PORT, () => {
+    console.log(`User-service running on port ${PORT}`);
+});
